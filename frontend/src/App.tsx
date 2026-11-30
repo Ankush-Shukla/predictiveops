@@ -343,6 +343,7 @@ function App() {
       }`;
   const hostModel = scopedModels?.host ?? scopedModels?.combined;
   const applicationModel = scopedModels?.application;
+  const demoModel: AnyRecord | null = data.model?.demo_model ?? null;
   const serviceCount = data.series.length;
   const containerRows: AnyRecord[] = data.containerStatus?.containers ?? [];
   const containerCount = containerRows.length;
@@ -408,7 +409,7 @@ function App() {
 
           {page === "Overview" && <>
             <section className="stat-grid">
-              <StatCard icon={<ShieldCheck/>} label="MODEL STATUS" value={isReady ? "Ready" : "Monitoring"} detail={isReady ? "Qualified models loaded" : "Live telemetry and container operations active"} tone={isReady ? "green" : "blue"} />
+              <StatCard icon={<ShieldCheck/>} label="MODEL STATUS" value={isReady ? "Ready" : "Monitoring"} detail={isReady ? "Monitoring API operational" : "Live telemetry status unavailable"} tone={isReady ? "green" : "blue"} />
               <StatCard icon={<Server/>} label="CONTAINERS" value={String(containerCount)} detail="Live cAdvisor resource inventory" tone="blue"/>
               <StatCard icon={<Bell/>} label="RECENT ALERTS" value={String(alertCount)} detail="Latest 50 records" tone={alertCount ? "amber" : "green"}/>
               <StatCard icon={<Zap/>} label="PROMETHEUS" value={sourceHealth} detail={sourceDetail} tone={sourceHealth === "Healthy" ? "green" : "amber"}/>
@@ -479,16 +480,17 @@ function App() {
               </div>
               <div className="panel model-panel">
                 <PanelTitle title="Model & forecast engine" subtitle="Runtime models, artifact diagnostics and always-on capacity forecasting"/>
-                <div className="model-version"><div className="model-icon"><Cpu size={20}/></div><div><b>{primaryModel?.model_type ?? "Live host capacity forecast"}</b><span>{modelVersionLabel}</span></div><span className={isReady ? "status-pill success" : "status-pill muted"}>{isReady ? "ML READY" : "FORECASTING"}</span></div>
+                <div className="model-version"><div className="model-icon"><Cpu size={20}/></div><div><b>{primaryModel?.model_type ?? "Live host capacity forecast"}</b><span>{modelVersionLabel}</span></div><span className={isReady ? "status-pill success" : "status-pill muted"}>{isReady ? "API READY" : "API CHECK"}</span></div>
                 <Detail label="Host model" value={hostModel?.version ?? hostModel?.status ?? "Not configured"}/>
                 <Detail label="Application model" value={applicationModel?.version ?? applicationModel?.status ?? "Not configured"}/>
+                <Detail label="Demo champion" value={demoModel?.version ?? demoModel?.status ?? "Not installed"}/>
                 <Detail label="Experimental host model" value={data.model?.experimental_host?.version ?? data.model?.experimental_host?.status ?? "Not configured"}/>
                 <Detail label="Forecast engine" value={data.model?.forecast_engine?.status === "available" ? "Available · 30 min horizon" : "Live telemetry engine"}/>
                 <Detail label="Decision threshold" value={primaryModel?.threshold !== undefined ? pretty(primaryModel.threshold) : "Not applicable"}/>
                 <Detail label="Required history" value={primaryModel?.required_history_minutes ? `${primaryModel.required_history_minutes} minutes` : "30 minutes for capacity forecast"}/>
                 <Detail label="Feature count" value={primaryModel?.n_features ?? "Awaiting trained model"}/>
                 <Detail label="Training data" value={primaryModel?.data_source ?? "No ML artifact loaded"}/>
-                <div className="model-note"><ShieldAlert size={15}/><span>{isReady ? "Qualified ML inference is active. Capacity forecasting remains a separate guardrail-based signal." : (primaryModel?.reason ?? "Live capacity forecasting is active. ML inference stays disabled until a compatible, qualified artifact is installed.") + " Capacity forecasts are trend projections, not calibrated failure probabilities."}</span></div>
+                <div className="model-note"><ShieldAlert size={15}/><span>{isReady ? (demoModel?.status === "demo_only" ? "Monitoring API is ready. The synthetic champion is isolated to the demo endpoint; production ML inference remains separate. " : "Monitoring API is ready. ML model qualification is reported separately. ") + "Capacity forecasts are trend projections, not calibrated failure probabilities." : "Monitoring API readiness check is not passing. Capacity forecasts are trend projections, not calibrated failure probabilities."}</span></div>
               </div>
             </section>
             <section className="content-grid lower-grid">
