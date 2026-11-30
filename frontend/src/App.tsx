@@ -498,7 +498,7 @@ function App() {
               <ContainerTable rows={containerRows}/>
             </section>
             <section className="panel full-panel">
-              <PanelTitle title="Per-container resource forecast" subtitle="Independent 20-minute CPU and memory projections from each container's cAdvisor history"/>
+              <PanelTitle title="Per-container resource forecast" subtitle="Independent 20-minute CPU, memory and network projections from each container's cAdvisor history"/>
               {containerForecasts.length ? <>
                 <div className="forecast-toolbar">
                   <label>CONTAINER
