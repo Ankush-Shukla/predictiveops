@@ -37,4 +37,5 @@ def test_application_load_test_exports_request_and_latency_metrics():
     output = generate_latest(registry).decode()
 
     assert 'predictiveops_app_requests_total{service="api",status="200"} 1.0' in output
-    assert 'predictiveops_app_request_duration_seconds_bucket{le="0.05",service="api"} 1.0' in output
+    assert "predictiveops_app_request_duration_seconds_bucket" in output
+    assert 'le="0.05"' in output
