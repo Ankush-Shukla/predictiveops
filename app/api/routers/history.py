@@ -113,6 +113,14 @@ async def container_resource_forecasts(state: ApiState = Depends(get_state)) -> 
             'sum by (name, container_label_com_docker_compose_service) '
             '(container_memory_working_set_bytes{image!="",name!=""}) / 1073741824'
         ),
+        "network_rx_mbps": (
+            'sum by (name, container_label_com_docker_compose_service) '
+            '(rate(container_network_receive_bytes_total{image!="",name!=""}[2m])) * 8 / 1000000'
+        ),
+        "network_tx_mbps": (
+            'sum by (name, container_label_com_docker_compose_service) '
+            '(rate(container_network_transmit_bytes_total{image!="",name!=""}[2m])) * 8 / 1000000'
+        ),
     }
     try:
         async with prometheus_client(state.settings.prometheus_url) as client:
@@ -151,7 +159,9 @@ async def container_resource_forecasts(state: ApiState = Depends(get_state)) -> 
     for row in containers.values():
         points = [row_point for _, row_point in sorted(row["points_by_time"].items())]
         forecast = project_resource_points(
-            points, ["cpu_pct", "memory_gib"], horizon_minutes=20,
+            points,
+            ["cpu_pct", "memory_gib", "network_rx_mbps", "network_tx_mbps"],
+            horizon_minutes=20,
             bounded_metrics={"cpu_pct"},
         )
         rows.append({
