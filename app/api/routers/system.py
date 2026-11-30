@@ -143,8 +143,20 @@ def model_info(state: ApiState = Depends(get_state)) -> dict:
         experimental_payload = (_model_payload(experimental) if experimental else
                                  _registry_status(state.settings.model_dir / "experimental-host", "host"))
         experimental_payload["status"] = "ready" if experimental else experimental_payload["status"]
+        demo = state.demo_predictor
+        demo_payload = (_model_payload(demo) if demo else
+                        _registry_status(state.settings.model_dir, "combined"))
+        if demo is not None:
+            demo_payload.update(
+                status="demo_only",
+                reason=(
+                    "Synthetic demonstration champion. Isolated from production "
+                    "host/application inference, alerts, policy, and remediation."
+                ),
+            )
         return {
             "models": models,
+            "demo_model": demo_payload,
             "experimental_host": experimental_payload,
             "forecast_engine": {
                 "name": "Live host capacity forecast",
