@@ -478,33 +478,7 @@ function App() {
                   <span>CPU share of host capacity (%)</span>
                 </div>
               </div>
-              <div className="panel model-panel">
-                <PanelTitle title="Model & forecast engine" subtitle="Runtime models, artifact diagnostics and always-on capacity forecasting"/>
-                <div className="model-version"><div className="model-icon"><Cpu size={20}/></div><div><b>{primaryModel?.model_type ?? "Live host capacity forecast"}</b><span>{modelVersionLabel}</span></div><span className={isReady ? "status-pill success" : "status-pill muted"}>{isReady ? "API READY" : "API CHECK"}</span></div>
-                <Detail label="Host model" value={hostModel?.version ?? hostModel?.status ?? "Not configured"}/>
-                <Detail label="Application model" value={applicationModel?.version ?? applicationModel?.status ?? "Not configured"}/>
-                <Detail label="Demo champion" value={demoModel?.version ?? demoModel?.status ?? "Not installed"}/>
-                <Detail label="Experimental host model" value={data.model?.experimental_host?.version ?? data.model?.experimental_host?.status ?? "Not configured"}/>
-                <Detail label="Forecast engine" value={data.model?.forecast_engine?.status === "available" ? "Available · 30 min horizon" : "Live telemetry engine"}/>
-                <Detail label="Decision threshold" value={primaryModel?.threshold !== undefined ? pretty(primaryModel.threshold) : "Not applicable"}/>
-                <Detail label="Required history" value={primaryModel?.required_history_minutes ? `${primaryModel.required_history_minutes} minutes` : "30 minutes for capacity forecast"}/>
-                <Detail label="Feature count" value={primaryModel?.n_features ?? "Awaiting trained model"}/>
-                <Detail label="Training data" value={primaryModel?.data_source ?? "No ML artifact loaded"}/>
-                <div className="model-note"><ShieldAlert size={15}/><span>{isReady ? (demoModel?.status === "demo_only" ? "Monitoring API is ready. The synthetic champion is isolated to the demo endpoint; production ML inference remains separate. " : "Monitoring API is ready. ML model qualification is reported separately. ") + "Capacity forecasts are trend projections, not calibrated failure probabilities." : "Monitoring API readiness check is not passing. Capacity forecasts are trend projections, not calibrated failure probabilities."}</span></div>
-              </div>
-            </section>
-            <section className="content-grid lower-grid">
-              <div className="panel">
-                <PanelTitle title="Monitored services" subtitle="Series currently held by the API"/>
-                <SeriesTable rows={data.series}/>
-              </div>
-              <div className="panel">
-                <PanelTitle title="Operational safeguards" subtitle="Current remediation configuration"/>
-                <div className="safeguard"><div className="safeguard-icon"><ShieldCheck size={17}/></div><div><b>Remediation master switch</b><span>{remediation.remediation_enabled ? "Enabled" : "Disabled"}</span></div><span className={remediation.remediation_enabled ? "status-pill warning" : "status-pill success"}>{remediation.remediation_enabled ? "ENABLED" : "OFF"}</span></div>
-                <div className="safeguard"><div className="safeguard-icon"><ShieldCheck size={17}/></div><div><b>Dry-run mode</b><span>{remediation.dry_run ? "Actions are simulated" : "Live actions may execute"}</span></div><span className={remediation.dry_run ? "status-pill success" : "status-pill warning"}>{remediation.dry_run ? "ON" : "OFF"}</span></div>
-                <div className="safeguard"><div className="safeguard-icon"><Activity size={17}/></div><div><b>Prometheus polling</b><span>{prometheus?.enabled ? "Background polling active" : "Not configured"}</span></div><span className={prometheus?.enabled ? "status-pill success" : "status-pill muted"}>{prometheus?.enabled ? "ACTIVE" : "OFF"}</span></div>
-              </div>
-            </section>
+          </section>
           </>}
 
           {page === "Predictions" && <>
@@ -538,6 +512,8 @@ function App() {
                 <div className="forecast-kpis">
                   <div><span>CPU NOW</span><b>{selectedContainerForecast?.metrics?.cpu_pct?.current == null ? "—" : Number(selectedContainerForecast.metrics.cpu_pct.current).toFixed(2) + "%"}</b><small>+20m {selectedContainerForecast?.metrics?.cpu_pct?.forecast == null ? "—" : Number(selectedContainerForecast.metrics.cpu_pct.forecast).toFixed(2) + "%"}</small></div>
                   <div><span>MEMORY NOW</span><b>{selectedContainerForecast?.metrics?.memory_gib?.current == null ? "—" : Number(selectedContainerForecast.metrics.memory_gib.current).toFixed(2) + " GiB"}</b><small>+20m {selectedContainerForecast?.metrics?.memory_gib?.forecast == null ? "—" : Number(selectedContainerForecast.metrics.memory_gib.forecast).toFixed(2) + " GiB"}</small></div>
+                  <div><span>NETWORK RX NOW</span><b>{selectedContainerForecast?.metrics?.network_rx_mbps?.current == null ? "—" : Number(selectedContainerForecast.metrics.network_rx_mbps.current).toFixed(3) + " Mbps"}</b><small>+20m {selectedContainerForecast?.metrics?.network_rx_mbps?.forecast == null ? "—" : Number(selectedContainerForecast.metrics.network_rx_mbps.forecast).toFixed(3) + " Mbps"}</small></div>
+                  <div><span>NETWORK TX NOW</span><b>{selectedContainerForecast?.metrics?.network_tx_mbps?.current == null ? "—" : Number(selectedContainerForecast.metrics.network_tx_mbps.current).toFixed(3) + " Mbps"}</b><small>+20m {selectedContainerForecast?.metrics?.network_tx_mbps?.forecast == null ? "—" : Number(selectedContainerForecast.metrics.network_tx_mbps.forecast).toFixed(3) + " Mbps"}</small></div>
                 </div>
                 {containerForecastChartData.length ? <div className="metric-grid">
                   <MetricChart title="Container CPU · host capacity" unit="%" data={containerForecastChartData}
@@ -548,6 +524,14 @@ function App() {
                     latest={selectedContainerForecast?.points?.slice(-1)[0]}
                     forecastStart={Number(selectedContainerForecast?.points?.slice(-1)[0]?.t) * 1000}
                     series={[{key:"memory_gib",name:"Memory",color:"#45c49a",forecastKey:"memory_gib_forecast"}]}/>
+                  <MetricChart title="Container network receive" unit=" Mbps" data={containerForecastChartData}
+                    latest={selectedContainerForecast?.points?.slice(-1)[0]}
+                    forecastStart={Number(selectedContainerForecast?.points?.slice(-1)[0]?.t) * 1000}
+                    series={[{key:"network_rx_mbps",name:"RX",color:"#e6b85c",forecastKey:"network_rx_mbps_forecast"}]}/>
+                  <MetricChart title="Container network transmit" unit=" Mbps" data={containerForecastChartData}
+                    latest={selectedContainerForecast?.points?.slice(-1)[0]}
+                    forecastStart={Number(selectedContainerForecast?.points?.slice(-1)[0]?.t) * 1000}
+                    series={[{key:"network_tx_mbps",name:"TX",color:"#d28aff",forecastKey:"network_tx_mbps_forecast"}]}/>
                 </div> : <EmptyState icon={<Activity/>} title="Building container forecast history" text={selectedContainerForecast?.message ?? "Waiting for 30 contiguous one-minute cAdvisor samples."}/>}
                 <div className="model-note"><ShieldCheck size={15}/><span>Forecasts are calculated separately per container. Dotted values are projections, not actual usage; no container action is triggered.</span></div>
               </> : <EmptyState icon={<Activity/>} title="Container forecast telemetry unavailable" text="Waiting for cAdvisor history in Prometheus."/>}
@@ -575,7 +559,8 @@ function App() {
             </div>
             <pre className="live-log-output">{(logSearch ? liveLogs.split("\n").filter(line => line.toLowerCase().includes(logSearch.toLowerCase())).join("\n") : liveLogs) || "No log output available for this container."}</pre>
           </section>}
-          {page === "Load testing" && <>\n<section className="panel full-panel stress-panel">
+          {page === "Load testing" && <>
+<section className="panel full-panel stress-panel">
               <PanelTitle title="Host capacity stress test" subtitle="Apply bounded memory pressure with isolated temporary workers and observe the host response"/>
               <div className="stress-config">
                 <label>MAX WORKERS
@@ -598,7 +583,8 @@ function App() {
                 <b>{stressRun.users_started ?? 0} / {stressRun.max_users ?? stressMaxUsers} workers started</b>
                 <span>{stressRun.failure ?? (stressRun.status === "running" ? "Measuring capacity…" : "Run completed")}</span>
               </div>}
-            </section>\n            <section className="panel full-panel stress-panel">
+            </section>
+            <section className="panel full-panel stress-panel">
             <PanelTitle title="Application HTTP load test" subtitle="Generate bounded traffic against a running managed Compose service"/>
             <div className="stress-config">
               <label>TARGET CONTAINER<select value={loadTargetId} onChange={event => { const target = loadTargets.find(item => item.id === event.target.value); setLoadTargetId(event.target.value); setLoadPort(target?.service === "api" ? 8000 : target?.ports?.[0] ?? 8000); }}>
@@ -622,7 +608,8 @@ function App() {
               {loadJob.error_rate !== undefined && <span>Error rate {Number(loadJob.error_rate * 100).toFixed(2)}% · Throughput {loadJob.requests_per_second} req/s</span>}
               {loadJob.capacity_level !== undefined && <span>Capacity status: {loadJob.capacity_level === 2 ? "Critical" : loadJob.capacity_level === 1 ? "Warning" : "Within configured thresholds"}</span>}
             </div>}
-          </section>\n          </>}
+          </section>
+          </>}
           {page === "Alerts & audit" && <section className="content-grid stacked-panels"><div className="panel"><PanelTitle title="Infrastructure alerts" subtitle="Pending and firing Prometheus alerts, including stress-test capacity events"/><InfraAlerts data={infraAlerts}/></div><div className="panel"><PanelTitle title="Recent alerts" subtitle="Policy alerts and recorded stress-test capacity warnings"/><RecordTable rows={data.alerts} empty="No alert records returned."/></div><div className="panel"><PanelTitle title="Remediation audit" subtitle="Container actions, stress-test lifecycle, and executed, dry-run, blocked or failed decisions"/><RecordTable rows={data.audit} empty="No remediation decisions recorded."/></div></section>}
 
           <footer className="footer"><span>PredictiveOps <b>·</b> Reliability intelligence</span><span>Refresh interval 10s <b>·</b> {loading ? "Connecting…" : "API snapshot loaded"}</span></footer>
