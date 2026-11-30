@@ -64,3 +64,42 @@ def test_registry_status_handles_malformed_champion_pointer(tmp_path):
     result = _registry_status(tmp_path, "host")
 
     assert result["status"] == "invalid_registry"
+
+
+from types import SimpleNamespace
+
+from app.api.routers.system import model_info
+
+
+def test_model_info_reports_loaded_synthetic_demo_separately(tmp_path):
+    demo = SimpleNamespace(
+        version="demo-combined-v1",
+        required_history=30,
+        bundle=SimpleNamespace(
+            metadata={
+                "scope": "combined",
+                "model_type": "logreg",
+                "horizon_minutes": 20,
+                "data_source": "synthetic",
+                "trained_at": "2026-12-01T00:00:00Z",
+                "evaluation": {"gates": {"passed": False}},
+                "disclaimer": "DEMO ONLY",
+            },
+            threshold=0.5,
+            schema=SimpleNamespace(names=["feature_a"], schema_hash="demo-schema"),
+        ),
+    )
+    state = SimpleNamespace(
+        settings=SimpleNamespace(env="production", model_dir=tmp_path),
+        scope_predictors={},
+        demo_predictor=demo,
+        experimental_host_predictor=None,
+    )
+
+    result = model_info(state)
+
+    assert result["demo_model"]["status"] == "demo_only"
+    assert result["demo_model"]["version"] == "demo-combined-v1"
+    assert "isolated" in result["demo_model"]["reason"]
+    assert result["models"]["host"]["status"] == "not_installed"
+    assert result["models"]["application"]["status"] == "not_installed"
