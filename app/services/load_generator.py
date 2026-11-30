@@ -5,13 +5,26 @@ import httpx
 from fastapi import Depends, FastAPI, Header, HTTPException
 from fastapi.responses import Response
 from pydantic import BaseModel, Field, field_validator
-from prometheus_client import CONTENT_TYPE_LATEST, CollectorRegistry, Gauge, generate_latest
+from prometheus_client import CONTENT_TYPE_LATEST, CollectorRegistry, Counter, Gauge, Histogram, generate_latest
 
 app = FastAPI(title="PredictiveOps isolated load generator")
 registry = CollectorRegistry()
 error_metric = Gauge("predictiveops_load_test_error_rate", "Latest completed load-test error ratio", ["service"], registry=registry)
 latency_metric = Gauge("predictiveops_load_test_latency_p95_seconds", "Latest completed load-test p95 latency", ["service"], registry=registry)
 capacity_metric = Gauge("predictiveops_load_test_capacity_level", "Latest load-test capacity status (0 normal, 1 warning, 2 critical)", ["service"], registry=registry)
+app_requests = Counter(
+    "predictiveops_app_requests_total",
+    "HTTP requests issued by PredictiveOps application load tests",
+    ["service", "status"],
+    registry=registry,
+)
+app_request_duration = Histogram(
+    "predictiveops_app_request_duration_seconds",
+    "Application load-test request duration in seconds",
+    ["service"],
+    buckets=(0.005, 0.01, 0.025, 0.05, 0.1, 0.25, 0.5, 1, 2.5, 5, 10),
+    registry=registry,
+)
 jobs: dict[str, dict] = {}
 tasks: dict[str, asyncio.Task] = {}
 
@@ -70,13 +83,18 @@ async def execute(job_id: str, config: LoadJob) -> None:
                 response = await client.get(target)
                 latencies.append((time.perf_counter() - started) * 1000)
                 code = response.status_code
-                status_codes[str(code)] = status_codes.get(str(code), 0) + 1
+                status = str(code)
+                status_codes[status] = status_codes.get(status, 0) + 1
                 if code >= 400: failures += 1
             except httpx.HTTPError:
+                status = "transport_error"
                 latencies.append((time.perf_counter() - started) * 1000)
                 failures += 1
-                status_codes["transport_error"] = status_codes.get("transport_error", 0) + 1
+                status_codes[status] = status_codes.get(status, 0) + 1
             finally:
+                elapsed = time.perf_counter() - started
+                app_requests.labels(config.service, status).inc()
+                app_request_duration.labels(config.service).observe(elapsed)
                 completed += 1
                 record.update({"completed_requests": completed, "failed_requests": failures})
 
