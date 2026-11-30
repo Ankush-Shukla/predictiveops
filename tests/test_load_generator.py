@@ -2,7 +2,7 @@
 import pytest
 from pydantic import ValidationError
 from fastapi import HTTPException
-from app.services.load_generator import LoadJob, verify_internal_token
+from prometheus_client import generate_latest\nfrom app.services.load_generator import (\n    LoadJob, app_request_duration, app_requests, registry, verify_internal_token,\n)
 
 def test_accepts_private_docker_ipv4():
     assert LoadJob(service="api",target_ip="172.20.0.5",port=8000).target_ip=="172.20.0.5"
@@ -25,3 +25,13 @@ def test_internal_token_is_required(monkeypatch):
     verify_internal_token("expected-secret")
     with pytest.raises(HTTPException):
         verify_internal_token("wrong-secret")
+
+
+def test_application_load_test_exports_request_and_latency_metrics():
+    app_requests.labels("api", "200").inc()
+    app_request_duration.labels("api").observe(0.025)
+
+    output = generate_latest(registry).decode()
+
+    assert 'predictiveops_app_requests_total{service="api",status="200"} 1.0' in output
+    assert 'predictiveops_app_request_duration_seconds_bucket{le="0.05",service="api"} 1.0' in output
