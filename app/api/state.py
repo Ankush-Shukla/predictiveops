@@ -34,6 +34,8 @@ class Collectors:
                                   "Alert level per series (0 none, 1 warn, 2 alert, 3 remediate)",
                                   ["series_id"], registry=registry)
         self.alerts = Counter("predictiveops_alerts_total", "Alerts raised", ["level"], registry=registry)
+        for level in ("alert", "remediate", "resolved"):
+            self.alerts.labels(level=level)
         self.actions = Counter("predictiveops_remediation_decisions_total",
                                "Remediation decisions by outcome", ["outcome"], registry=registry)
         self.canary = Counter("predictiveops_canary_evaluations_total", "Canary evaluations",
