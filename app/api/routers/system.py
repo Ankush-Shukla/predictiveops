@@ -41,28 +41,30 @@ def _model_payload(p: Predictor) -> dict:
 
 @router.get("/ready", tags=["system"])
 def ready(state: ApiState = Depends(get_state)):
-    """Readiness requires every configured production prediction scope to be qualified."""
-    if state.settings.env == "production":
-        for scope in ("host", "application"):
-            predictor = state.scope_predictors.get(scope)
-            reason = production_model_block_reason(state, predictor, expected_scope=scope)
-            if reason is not None:
-                return JSONResponse(status_code=503, content={
-                    "status": "not_ready", "scope": scope, "reason": reason,
-                    "model_version": predictor.version if predictor else None,
-                    "data_source": predictor.bundle.metadata.get("data_source") if predictor else None,
-                })
-        return {"status": "ready", "models": {
-            scope: state.scope_predictors[scope].version for scope in ("host", "application")
-        }}
-    reason = production_model_block_reason(state)
-    if reason is not None:
-        return JSONResponse(status_code=503, content={
-            "status": "not_ready", "reason": reason,
-            "model_version": state.predictor.version if state.predictor else None,
-            "data_source": state.predictor.bundle.metadata.get("data_source") if state.predictor else None,
-        })
-    return {"status": "ready", "model_version": state.predictor.version}
+    """Readiness for the monitoring API, independent of ML champion qualification.
+
+    Model qualification is reported by /v1/model. A missing demo/champion artifact
+    must not make live telemetry, container inventory, or resource forecasting
+    unavailable to the dashboard.
+    """
+    model_status = {}
+    scopes = ("host", "application") if state.settings.env == "production" else ("combined",)
+    for scope in scopes:
+        predictor = state.scope_predictors.get(scope)
+        reason = production_model_block_reason(
+            state, predictor, expected_scope=scope if state.settings.env == "production" else None
+        )
+        model_status[scope] = {
+            "status": "ready" if predictor is not None and reason is None else "demo_required",
+            "version": predictor.version if predictor is not None else None,
+            "reason": reason,
+        }
+    return {
+        "status": "ready",
+        "scope": "monitoring",
+        "models": model_status,
+        "message": "Monitoring API is ready; ML model availability is reported separately.",
+    }
 
 
 def _registry_status(root, expected_scope: str) -> dict:
