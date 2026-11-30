@@ -585,9 +585,9 @@ function App() {
               </div>}
             </section>
             <section className="panel full-panel stress-panel">
-            <PanelTitle title="Application HTTP load test" subtitle="Generate bounded traffic against a running managed Compose service"/>
+            <PanelTitle title="Application HTTP load test" subtitle="Generate bounded HTTP traffic against any running Docker container with an exposed port"/>
             <div className="stress-config">
-              <label>TARGET CONTAINER<select value={loadTargetId} onChange={event => { const target = loadTargets.find(item => item.id === event.target.value); setLoadTargetId(event.target.value); setLoadPort(target?.service === "api" ? 8000 : target?.ports?.[0] ?? 8000); }}>
+              <label>TARGET CONTAINER<select value={loadTargetId} onChange={event => { const target = loadTargets.find(item => item.id === event.target.value); setLoadTargetId(event.target.value); setLoadPort(target?.ports?.[0] ?? 8000); }}>
                 {loadTargets.map(target => <option key={target.id} value={target.id}>{target.service} · {target.name}</option>)}</select></label>
               <label>HTTP PORT<select value={loadPort} onChange={event => setLoadPort(Number(event.target.value))}>{(loadTargets.find(target => target.id === loadTargetId)?.ports ?? []).map((port: number) => <option key={port} value={port}>{port}</option>)}</select></label>
               <label>PATH<input value={loadPath} onChange={event => setLoadPath(event.target.value)} maxLength={512}/></label>
@@ -601,7 +601,7 @@ function App() {
               <button className="primary-action" onClick={() => void startLoadTest()} disabled={loadBusy || !loadTargetId || ["queued","running"].includes(loadJob?.status)}><Play size={14}/>{loadBusy ? "Starting…" : "Start HTTP load test"}</button>
               {["queued","running"].includes(loadJob?.status) && <button className="secondary-action" onClick={() => void cancelLoadTest()}>Cancel test</button>}
             </div>
-            <p className="stress-help">Only running containers in the PredictiveOps Compose project are eligible. Target IPs are discovered from a private Docker network shared with the isolated generator. Arbitrary hostnames, external URLs, redirects, and non-project containers are rejected. Limits: 100 concurrent requests, 100 requests/second, 5 minutes, 0.5 CPU and 256 MB RAM for the generator.</p>
+            <p className="stress-help">Only running Docker containers with an exposed port and a reachable private bridge network are eligible. Target IPs are discovered from a private Docker network shared with the isolated generator. Arbitrary hostnames, external URLs, redirects, and non-project containers are rejected. Limits: 100 concurrent requests, 100 requests/second, 5 minutes, 0.5 CPU and 256 MB RAM for the generator.</p>
             {loadJob && <div className="stress-result"><span className={loadJob.capacity_level >= 2 ? "status-pill danger" : loadJob.capacity_level === 1 ? "status-pill warning" : loadJob.status === "running" ? "status-pill warning" : "status-pill success"}>{String(loadJob.status).toUpperCase()}</span>
               <b>{loadJob.service ?? "Service"} · {loadJob.completed_requests ?? 0} requests · {loadJob.failed_requests ?? 0} errors</b>
               {loadJob.latency_ms && <span>Latency p50 / p95 / p99: {loadJob.latency_ms.p50 ?? "—"} / {loadJob.latency_ms.p95 ?? "—"} / {loadJob.latency_ms.p99 ?? "—"} ms</span>}
