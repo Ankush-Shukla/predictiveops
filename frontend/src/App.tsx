@@ -255,7 +255,7 @@ function App() {
   );
   const hostChartData = useMemo(() => {
     const byTime = new Map<number, AnyRecord>();
-    historyData.forEach(point => byTime.set(point.time, { ...point }));
+    historyData.forEach((point : AnyRecord )=> byTime.set(point.time, { ...point }));
     (history?.forecast_points ?? []).forEach((point: AnyRecord) => {
       const timestamp = Number(point.t) * 1000;
       const merged = byTime.get(timestamp) ?? { time: timestamp };
