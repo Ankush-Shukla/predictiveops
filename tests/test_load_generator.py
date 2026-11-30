@@ -2,7 +2,10 @@
 import pytest
 from pydantic import ValidationError
 from fastapi import HTTPException
-from prometheus_client import generate_latest\nfrom app.services.load_generator import (\n    LoadJob, app_request_duration, app_requests, registry, verify_internal_token,\n)
+from prometheus_client import generate_latest
+from app.services.load_generator import (
+    LoadJob, app_request_duration, app_requests, registry, verify_internal_token,
+)
 
 def test_accepts_private_docker_ipv4():
     assert LoadJob(service="api",target_ip="172.20.0.5",port=8000).target_ip=="172.20.0.5"
