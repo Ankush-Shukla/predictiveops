@@ -5,7 +5,7 @@ import {
   RefreshCw, Server, ShieldCheck, ShieldAlert, Zap, FileText, ScrollText, Terminal, Play, RotateCcw, Square, Skull,
 } from "lucide-react";
 import {
-  Area, AreaChart, Bar, CartesianGrid, ComposedChart, Legend, Line, ReferenceLine,
+  Area, Bar, CartesianGrid, ComposedChart, Legend, Line, ReferenceLine,
   ResponsiveContainer, Tooltip, XAxis, YAxis,
 } from "recharts";
 
@@ -507,34 +507,7 @@ function App() {
 
           {page === "Predictions" && <>
             <LiveForecastPanel forecast={data.liveForecast}/>
-            <section className="panel full-panel stress-panel">
-              <PanelTitle title="Host capacity stress test" subtitle="Apply bounded memory pressure with isolated temporary workers and observe the host response"/>
-              <div className="stress-config">
-                <label>MAX WORKERS
-                  <input type="number" min={1} max={10} step={1} value={stressMaxUsers}
-                    onChange={event => setStressMaxUsers(Math.max(1, Math.min(10, Number(event.target.value) || 1)))}
-                    disabled={stressBusy || stressRun?.status === "running"}/>
-                </label>
-                <label>OBSERVATION WINDOW (SECONDS)
-                  <input type="number" min={5} max={60} step={5} value={stressDuration}
-                    onChange={event => setStressDuration(Math.max(5, Math.min(60, Number(event.target.value) || 5)))}
-                    disabled={stressBusy || stressRun?.status === "running"}/>
-                </label>
-                <button className="primary-action" onClick={() => void startStressTest()} disabled={stressBusy || stressRun?.status === "running"}>
-                  <Play size={14}/>{stressBusy ? "Starting…" : stressRun?.status === "running" ? "Test running…" : "Start stress test"}
-                </button>
-              </div>
-              <p className="stress-help">Safety limits: 1–10 isolated workers, 5–60 seconds, 32 MB RAM and 0.1 CPU per worker. This is a host memory-pressure probe, not an HTTP request/load test. Workers have no network access, are hidden from the normal container inventory and are removed at completion. Capacity failures are written to Alerts & audit.</p>
-              {stressRun && <div className="stress-result">
-                <span className={stressRun.status === "running" ? "status-pill warning" : stressRun.status === "error" ? "status-pill danger" : "status-pill success"}>{String(stressRun.status).replace(/_/g," ")}</span>
-                <b>{stressRun.users_started ?? 0} / {stressRun.max_users ?? stressMaxUsers} workers started</b>
-                <span>{stressRun.failure ?? (stressRun.status === "running" ? "Measuring capacity…" : "Run completed")}</span>
-              </div>}
-            </section>
-            <section className="panel full-panel">
-              <PanelTitle title="Container controls" subtitle="Manage containers and inspect logs from the Containers tab"/>
-              <ManagedContainerTable rows={managedContainers} onAction={runContainerAction} onLogs={loadContainerLogs}/>
-            </section>
+            
           </>}
           {page === "Containers" && <>
             <section className="stat-grid container-summary">
@@ -600,7 +573,30 @@ function App() {
             </div>
             <pre className="live-log-output">{(logSearch ? liveLogs.split("\n").filter(line => line.toLowerCase().includes(logSearch.toLowerCase())).join("\n") : liveLogs) || "No log output available for this container."}</pre>
           </section>}
-          {page === "Load testing" && <section className="panel full-panel stress-panel">
+          {page === "Load testing" && <>\n<section className="panel full-panel stress-panel">
+              <PanelTitle title="Host capacity stress test" subtitle="Apply bounded memory pressure with isolated temporary workers and observe the host response"/>
+              <div className="stress-config">
+                <label>MAX WORKERS
+                  <input type="number" min={1} max={10} step={1} value={stressMaxUsers}
+                    onChange={event => setStressMaxUsers(Math.max(1, Math.min(10, Number(event.target.value) || 1)))}
+                    disabled={stressBusy || stressRun?.status === "running"}/>
+                </label>
+                <label>OBSERVATION WINDOW (SECONDS)
+                  <input type="number" min={5} max={60} step={5} value={stressDuration}
+                    onChange={event => setStressDuration(Math.max(5, Math.min(60, Number(event.target.value) || 5)))}
+                    disabled={stressBusy || stressRun?.status === "running"}/>
+                </label>
+                <button className="primary-action" onClick={() => void startStressTest()} disabled={stressBusy || stressRun?.status === "running"}>
+                  <Play size={14}/>{stressBusy ? "Starting…" : stressRun?.status === "running" ? "Test running…" : "Start stress test"}
+                </button>
+              </div>
+              <p className="stress-help">Safety limits: 1–10 isolated workers, 5–60 seconds, 32 MB RAM and 0.1 CPU per worker. This is a host memory-pressure probe, not an HTTP request/load test. Workers have no network access, are hidden from the normal container inventory and are removed at completion. Capacity failures are written to Alerts & audit.</p>
+              {stressRun && <div className="stress-result">
+                <span className={stressRun.status === "running" ? "status-pill warning" : stressRun.status === "error" ? "status-pill danger" : "status-pill success"}>{String(stressRun.status).replace(/_/g," ")}</span>
+                <b>{stressRun.users_started ?? 0} / {stressRun.max_users ?? stressMaxUsers} workers started</b>
+                <span>{stressRun.failure ?? (stressRun.status === "running" ? "Measuring capacity…" : "Run completed")}</span>
+              </div>}
+            </section>\n            <section className="panel full-panel stress-panel">
             <PanelTitle title="Application HTTP load test" subtitle="Generate bounded traffic against a running managed Compose service"/>
             <div className="stress-config">
               <label>TARGET CONTAINER<select value={loadTargetId} onChange={event => { const target = loadTargets.find(item => item.id === event.target.value); setLoadTargetId(event.target.value); setLoadPort(target?.service === "api" ? 8000 : target?.ports?.[0] ?? 8000); }}>
@@ -624,7 +620,7 @@ function App() {
               {loadJob.error_rate !== undefined && <span>Error rate {Number(loadJob.error_rate * 100).toFixed(2)}% · Throughput {loadJob.requests_per_second} req/s</span>}
               {loadJob.capacity_level !== undefined && <span>Capacity status: {loadJob.capacity_level === 2 ? "Critical" : loadJob.capacity_level === 1 ? "Warning" : "Within configured thresholds"}</span>}
             </div>}
-          </section>}
+          </section>\n          </>}
           {page === "Alerts & audit" && <section className="content-grid stacked-panels"><div className="panel"><PanelTitle title="Infrastructure alerts" subtitle="Pending and firing Prometheus alerts, including stress-test capacity events"/><InfraAlerts data={infraAlerts}/></div><div className="panel"><PanelTitle title="Recent alerts" subtitle="Policy alerts and recorded stress-test capacity warnings"/><RecordTable rows={data.alerts} empty="No alert records returned."/></div><div className="panel"><PanelTitle title="Remediation audit" subtitle="Container actions, stress-test lifecycle, and executed, dry-run, blocked or failed decisions"/><RecordTable rows={data.audit} empty="No remediation decisions recorded."/></div></section>}
 
           <footer className="footer"><span>PredictiveOps <b>·</b> Reliability intelligence</span><span>Refresh interval 10s <b>·</b> {loading ? "Connecting…" : "API snapshot loaded"}</span></footer>
@@ -651,7 +647,7 @@ function MetricChart({ title, unit, data, latest, series, domain, forecastStart 
       <div className="metric-head"><span>{title}</span><b>{now}</b></div>
       <div className="metric-chart">
         <ResponsiveContainer width="100%" height="100%">
-          <AreaChart data={data} margin={{ top: 6, right: 8, left: -18, bottom: 0 }}>
+          <ComposedChart data={data} margin={{ top: 6, right: 8, left: -18, bottom: 0 }}>
             <CartesianGrid stroke="#202a39" vertical={false}/>
             <XAxis dataKey="time" type="number" scale="time" domain={["dataMin", "dataMax"]} tickFormatter={clock} tick={{ fill: "#8491a4", fontSize: 9 }} axisLine={false} tickLine={false} minTickGap={36}/>
             <YAxis domain={domain ?? [0, "auto"]} tick={{ fill: "#8491a4", fontSize: 9 }} axisLine={false} tickLine={false}/>
@@ -669,7 +665,7 @@ function MetricChart({ title, unit, data, latest, series, domain, forecastStart 
                 connectNulls isAnimationActive={false}/>
             ))}
             {forecastStart && Number.isFinite(forecastStart) && <ReferenceLine x={forecastStart} stroke="#a5b4c7" strokeDasharray="2 4" label={{value:"NOW",fill:"#a5b4c7",fontSize:8,position:"insideTopRight"}}/>}
-          </AreaChart>
+          </ComposedChart>
         </ResponsiveContainer>
       </div>
     </div>
