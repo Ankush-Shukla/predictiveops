@@ -45,13 +45,8 @@ services:
     build: { context: ., dockerfile: docker/Dockerfile, target: trainer }
     image: predictiveops-trainer:local
     environment: *app-env
-    command:
-      - sh
-      - -c
-      - >-
-        python scripts/generate_data.py --days 14 --series 4 --seed 42 --out /tmp/synthetic.csv.gz &&
-        python scripts/train.py --data /tmp/synthetic.csv.gz --scope combined
-        --model-root /srv/artifacts/models --no-mlflow --promote
+    entrypoint: [ "python", "scripts/install_demo_champion.py" ]
+    command: [ "--days", "14", "--series", "4", "--seed", "42" ]
     volumes: [ "artifacts:/srv/artifacts" ]
     restart: "no"
 
